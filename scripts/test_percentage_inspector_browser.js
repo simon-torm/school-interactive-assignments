@@ -274,7 +274,7 @@ function normalizeSpaces(value) {
 async function openFromCatalog(page, base, label) {
   await page.goto(base, { waitUntil: 'networkidle' });
   await page.locator('#chooser-view:not([hidden])').waitFor();
-  assert.equal(await page.locator('[data-count-for="math"]').textContent(), '6 завдань', `${label}: catalog count`);
+  assert.equal(await page.locator('[data-count-for="math"]').textContent(), '7 завдань', `${label}: catalog count`);
   const headerBackground = await page.locator('.site-header').evaluate((node) => getComputedStyle(node).backgroundImage);
   assert.notEqual(headerBackground, 'none', `${label}: catalog styles applied`);
   await page.locator('[data-subject="math"]').click();

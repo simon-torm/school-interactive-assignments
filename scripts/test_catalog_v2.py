@@ -94,6 +94,11 @@ def main() -> None:
     assert inspector["grades"] == [6]
     assert inspector["path"] == "activities/math/06-percentage-inspector/"
     assert inspector["tags"] == ["percentages", "game"]
+    okruhlyandiya = next(record for record in manifest["activities"] if record["id"] == "okruhlyandiya")
+    assert okruhlyandiya["title"] == "Округляндія"
+    assert okruhlyandiya["grades"] == [5, 6]
+    assert okruhlyandiya["path"] == "activities/math/05-okruhlyandiya/"
+    assert okruhlyandiya["tags"] == ["decimals", "natural-numbers", "game"]
     json.dumps(valid_manifest(), ensure_ascii=False)
     print("PASS: V2 manifest positive and negative fixtures")
 

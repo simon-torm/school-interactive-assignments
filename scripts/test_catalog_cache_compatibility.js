@@ -27,5 +27,9 @@ assert.match(catalog, /fetch\('\.\/activities-v2\.json'/, 'the current catalog s
 const currentIds = new Set(currentManifest.activities.map((record) => record.id));
 assert.ok(legacyManifest.activities.every((record) => currentIds.has(record.id)), 'every legacy activity must remain available to current clients');
 assert.ok(legacyManifest.activities.some((record) => record.id === 'percentage-inspector'), 'Percentage Inspector remains visible to cached V1 catalog clients');
+const legacyOkruglyandiya = legacyManifest.activities.find((record) => record.id === 'okruhlyandiya');
+assert.ok(legacyOkruglyandiya, 'Okruglyandiya is visible to cached V1 catalog clients');
+assert.deepEqual(legacyOkruglyandiya.grades, [5, 6]);
+assert.equal(legacyOkruglyandiya.path, 'activities/math/05-okruhlyandiya/');
 
 console.log('PASS: legacy V1 and current V2 manifests keep cached catalog clients compatible');

@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Округляндія — тренажер округлення чисел</title>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+
+  --bg:#eaf0ff;
+  --bg-blob-1:#c9d8ff;
+  --bg-blob-2:#ffd9c2;
+  --surface:#ffffff;
+  --surface-2:#f2f5ff;
+  --text:#191d3a;
+  --muted:#6a7096;
+  --border:#dfe5f7;
+  --grape:#6d3bf5;
+  --grape-soft:#ede8ff;
+  --tangerine:#ff7a2f;
+  --mint:#087a55;
+  --mint-soft:#e1f7ee;
+  --rose:#b51f45;
+  --rose-soft:#ffe6eb;
+  --gold:#ffbc2e;
+  --shadow:0 10px 24px rgba(30,40,90,.10);
+  --shadow-lift:0 6px 0 rgba(28,20,80,.16);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1030;--bg-blob-1:#1d2260;--bg-blob-2:#3a2350;--surface:#161a3d;--surface-2:#1f2450;
+    --text:#f0f2ff;--muted:#a2a9d0;--border:#2b3169;--grape:#9c82ff;--grape-soft:#262a5e;
+    --tangerine:#ff9d5c;--mint:#35d29a;--mint-soft:#153a30;--rose:#ff7090;--rose-soft:#43162a;
+    --gold:#ffc94d;--shadow:0 12px 28px rgba(0,0,0,.4);--shadow-lift:0 6px 0 rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1030;--bg-blob-1:#1d2260;--bg-blob-2:#3a2350;--surface:#161a3d;--surface-2:#1f2450;
+  --text:#f0f2ff;--muted:#a2a9d0;--border:#2b3169;--grape:#9c82ff;--grape-soft:#262a5e;
+  --tangerine:#ff9d5c;--mint:#35d29a;--mint-soft:#153a30;--rose:#ff7090;--rose-soft:#43162a;
+  --gold:#ffc94d;--shadow:0 12px 28px rgba(0,0,0,.4);--shadow-lift:0 6px 0 rgba(0,0,0,.35);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+body{
+  margin:0;min-height:100%;
+  font-family:'Trebuchet MS',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color:var(--text);background:var(--bg);
+  background-image:
+    radial-gradient(52rem 32rem at 12% -8%, var(--bg-blob-1), transparent 62%),
+    radial-gradient(40rem 28rem at 105% 8%, var(--bg-blob-2), transparent 60%);
+  background-attachment:fixed;
+  font-size:17px;line-height:1.45;
+  overflow-x:hidden;
+}
+.app{max-width:540px;margin:0 auto;padding:0 16px 40px;position:relative}
+
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;
+  padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px;
+  display:flex;align-items:center;gap:8px;
+  background:linear-gradient(var(--bg) 72%, transparent);
+}
+.icon-btn{
+  border:1.5px solid var(--border);background:var(--surface);color:var(--text);
+  width:42px;height:42px;border-radius:14px;font-size:19px;cursor:pointer;
+  display:grid;place-items:center;flex:none;box-shadow:var(--shadow);
+  transition:transform .12s ease;
+}
+.icon-btn:active{transform:scale(.93)}
+.icon-btn[hidden]{display:none}
+.crumb{font-weight:800;font-size:15px;color:var(--muted);flex:1;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:2px}
+.stars-chip{
+  display:flex;align-items:center;gap:5px;font-weight:1000;font-size:15px;
+  background:var(--surface);border:1.5px solid var(--border);border-radius:14px;
+  padding:8px 12px;box-shadow:var(--shadow);flex:none;
+}
+
+/* ---------- generic ---------- */
+.screen{animation:in .28s ease both}
+.screen[hidden]{display:none}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.001s!important;transition-duration:.001s!important}}
+
+.card{background:var(--surface);border:1.5px solid var(--border);border-radius:22px;box-shadow:var(--shadow)}
+.btn{
+  font:inherit;font-weight:1000;cursor:pointer;border:none;border-radius:18px;
+  padding:15px 20px;width:100%;color:#fff;background:var(--grape);
+  box-shadow:var(--shadow-lift);transition:transform .1s ease, box-shadow .1s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(28,20,80,.16)}
+.btn:disabled{opacity:.45;box-shadow:none;cursor:default;transform:none}
+.btn.secondary{background:var(--surface);color:var(--text);border:1.5px solid var(--border);box-shadow:var(--shadow)}
+.btn.mint{background:var(--mint);color:var(--surface)}
+.btn.tang{background:var(--tangerine)}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+:focus-visible{outline:3px solid var(--tangerine);outline-offset:2px}
+
+/* ---------- home ---------- */
+.hero{padding:6px 2px 18px}
+.hero h1{
+  font-size:clamp(34px,10.5vw,46px);line-height:.95;margin:0 0 10px;font-weight:1000;letter-spacing:-.02em;
+}
+.hero h1 .arrow{color:var(--grape)}
+.hero p{margin:0;color:var(--muted);font-weight:600;max-width:34ch}
+.hero-demo{
+  margin:16px 0 0;display:flex;align-items:center;justify-content:center;gap:12px;
+  font-weight:1000;font-size:clamp(20px,6.4vw,26px);font-variant-numeric:tabular-nums;
+  background:var(--surface);border:1.5px solid var(--border);border-radius:20px;padding:14px;box-shadow:var(--shadow);
+}
+.hero-demo .from{color:var(--muted)}
+.hero-demo .to{color:var(--grape)}
+.hero-demo .eq{color:var(--tangerine)}
+
+.mode-card{
+  display:block;width:100%;text-align:left;border:none;cursor:pointer;font:inherit;color:var(--text);
+  background:var(--surface);border:1.5px solid var(--border);border-radius:24px;
+  padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  transition:transform .12s ease;
+}
+.mode-card:active{transform:scale(.985)}
+.mode-card .grade{
+  display:inline-block;font-size:13px;font-weight:1000;padding:4px 10px;border-radius:999px;
+  background:var(--grape-soft);color:var(--grape);margin-bottom:8px;
+}
+.mode-card.b .grade{background:var(--mint-soft);color:var(--mint)}
+.mode-card h2{margin:0 0 4px;font-size:22px;font-weight:1000;letter-spacing:-.01em}
+.mode-card p{margin:0;color:var(--muted);font-size:15px;font-weight:600;max-width:26ch}
+.mode-card .glyph{
+  position:absolute;right:-6px;bottom:-16px;font-size:74px;font-weight:1000;opacity:.13;
+  color:var(--grape);font-variant-numeric:tabular-nums;pointer-events:none;
+}
+.mode-card.b .glyph{color:var(--mint)}
+.mode-card .meter{margin-top:12px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);flex:1;overflow:hidden;border:1px solid var(--border)}
+.bar>i{display:block;height:100%;background:var(--grape);border-radius:99px;transition:width .4s ease}
+.mode-card.b .bar>i{background:var(--mint)}
+.foot{margin-top:18px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.link-btn{background:none;border:none;font:inherit;font-weight:800;color:var(--muted);cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px;padding:8px}
+.catalog-link{font-weight:800;color:var(--muted);padding:8px;text-underline-offset:3px}
+.foot .link-btn,.catalog-link{min-height:44px;display:inline-flex;align-items:center}
+
+/* ---------- level list ---------- */
+.list-head{padding:2px 2px 14px}
+.list-head h2{margin:0 0 4px;font-size:27px;font-weight:1000;letter-spacing:-.01em}
+.list-head p{margin:0;color:var(--muted);font-weight:600;font-size:15px}
+.lvl{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:var(--text);
+  background:var(--surface);border:1.5px solid var(--border);border-radius:20px;padding:13px 15px;
+  margin-bottom:10px;cursor:pointer;box-shadow:var(--shadow);transition:transform .12s ease;
+}
+.lvl:active{transform:scale(.985)}
+.lvl[disabled]{opacity:.55;cursor:default;box-shadow:none}
+.lvl .num{
+  width:46px;height:46px;flex:none;border-radius:15px;display:grid;place-items:center;
+  font-size:23px;background:var(--grape-soft);
+}
+.lvl.done .num{background:var(--mint-soft)}
+.lvl .meta{flex:1;min-width:0}
+.lvl .meta b{display:block;font-size:17px;font-weight:1000;letter-spacing:-.01em}
+.lvl .meta span{display:block;font-size:13.5px;color:var(--muted);font-weight:700}
+.lvl .stars{font-size:14px;letter-spacing:1px;flex:none;filter:saturate(1.2)}
+.lvl.marathon{background:linear-gradient(120deg,var(--grape),#b455ff);color:#fff;border-color:transparent}
+.lvl.marathon .num{background:rgba(255,255,255,.2)}
+.lvl.marathon .meta span{color:rgba(255,255,255,.82)}
+
+/* ---------- rule card ---------- */
+.rule h2{margin:0 0 2px;font-size:25px;font-weight:1000}
+.rule .lead{color:var(--muted);font-weight:700;margin:0 0 16px;font-size:15px}
+.rulebox{padding:18px;margin-bottom:14px}
+.rulebox p{margin:0 0 10px}
+.rulebox p:last-child{margin-bottom:0}
+.rulebox ul{margin:6px 0 10px;padding-left:20px}
+.rulebox li{margin-bottom:6px}
+.rulebox b{color:var(--grape)}
+.ex{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;
+}
+.ex span{
+  background:var(--surface-2);border:1.5px solid var(--border);border-radius:12px;
+  padding:7px 11px;font-weight:1000;font-variant-numeric:tabular-nums;font-size:15px;
+}
+.ex span em{font-style:normal;color:var(--tangerine)}
+
+/* ---------- game ---------- */
+.hud{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.hud .bar{height:10px}
+.hud .score{font-weight:1000;font-size:15px;font-variant-numeric:tabular-nums;flex:none}
+.streak{font-weight:1000;font-size:14px;color:var(--tangerine);flex:none}
+.qcard{padding:18px 16px;margin-bottom:14px;text-align:center}
+.task{font-weight:800;color:var(--muted);font-size:15.5px;margin:0 0 12px;line-height:1.35}
+.task b{color:var(--text)}
+.bignum{
+  font-size:clamp(38px,13vw,58px);font-weight:1000;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;line-height:1.05;margin:2px 0 6px;word-break:break-word;
+}
+.bignum.small{font-size:clamp(28px,9vw,40px)}
+.hint-place{color:var(--muted);font-weight:800;font-size:14px}
+.hint-zone{margin:-2px 0 12px;text-align:center}
+.hint-zone .link-btn{min-height:44px}
+.hint-text{margin:4px 0 0;padding:12px 14px;text-align:left;background:var(--grape-soft);border:1.5px solid var(--border);border-radius:16px;font-weight:700;font-size:14px}
+.hint-text[hidden]{display:none}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{
+  font:inherit;font-weight:1000;font-size:clamp(17px,5vw,21px);font-variant-numeric:tabular-nums;
+  padding:16px 8px;border-radius:18px;border:2px solid var(--border);background:var(--surface);
+  color:var(--text);cursor:pointer;box-shadow:var(--shadow);transition:transform .1s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.opt:active{transform:scale(.96)}
+.opt.ok{background:var(--mint-soft);border-color:var(--mint);color:var(--mint)}
+.opt.no{background:var(--rose-soft);border-color:var(--rose);color:var(--rose)}
+.opt.sel{border-color:var(--grape);background:var(--grape-soft);color:var(--grape)}
+.opt.dim{opacity:.45}
+.opts.multi{grid-template-columns:repeat(3,1fr)}
+.opts.multi .opt{font-size:clamp(14px,4.2vw,17px);padding:14px 4px}
+.opts.two{grid-template-columns:1fr 1fr}
+
+/* number line */
+.line-wrap{margin:4px 0 14px}
+svg.nl{width:100%;height:auto;display:block;overflow:visible}
+.nl .axis{stroke:var(--border);stroke-width:3;stroke-linecap:round}
+.nl .tick{stroke:var(--border);stroke-width:2.5;stroke-linecap:round}
+.nl .mid{stroke:var(--tangerine);stroke-width:2.5;stroke-dasharray:4 4}
+.nl text{font-family:inherit;font-weight:1000;font-size:13px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.nl text.edge{fill:var(--text);font-size:14px}
+.nl .dot{fill:var(--grape)}
+.nl text.val{fill:var(--grape);font-size:14px}
+.nl .pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{r:7}50%{r:9.5}}
+
+/* keypad */
+.entry{
+  display:flex;align-items:center;justify-content:center;min-height:62px;margin-bottom:10px;
+  background:var(--surface-2);border:2px dashed var(--border);border-radius:18px;
+  font-size:clamp(26px,8vw,34px);font-weight:1000;font-variant-numeric:tabular-nums;letter-spacing:.02em;
+}
+.entry.empty{color:var(--muted)}
+.entry.ok{border-style:solid;border-color:var(--mint);background:var(--mint-soft);color:var(--mint)}
+.entry.no{border-style:solid;border-color:var(--rose);background:var(--rose-soft);color:var(--rose)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.key{
+  font:inherit;font-weight:1000;font-size:23px;font-variant-numeric:tabular-nums;
+  padding:14px 0;border-radius:16px;border:1.5px solid var(--border);background:var(--surface);
+  color:var(--text);cursor:pointer;box-shadow:0 3px 0 rgba(28,20,80,.1);
+  transition:transform .08s ease;-webkit-tap-highlight-color:transparent;
+}
+.key:active{transform:translateY(3px);box-shadow:none;background:var(--grape-soft)}
+.key.util{font-size:19px;color:var(--grape)}
+
+.shake{animation:shake .4s}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+/* feedback */
+.fb{padding:16px;margin-bottom:12px;border-width:2px}
+.fb.good{border-color:var(--mint);background:var(--mint-soft)}
+.fb.bad{border-color:var(--rose);background:var(--rose-soft)}
+.fb .verdict{font-weight:1000;font-size:19px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.fb.good .verdict{color:var(--mint)}
+.fb.bad .verdict{color:var(--rose)}
+.fb .why{margin:0;font-weight:700;font-size:15px;line-height:1.5}
+.fb .why b{font-weight:1000}
+.digits{
+  font-size:clamp(22px,7vw,30px);font-weight:1000;font-variant-numeric:tabular-nums;
+  margin:4px 0 10px;letter-spacing:.01em;
+}
+.d-place{color:var(--grape);border-bottom:4px solid var(--grape);border-radius:2px}
+.d-next{color:var(--tangerine);background:rgba(255,122,47,.16);border-radius:6px;padding:0 2px}
+.d-tail{opacity:.42}
+
+/* result */
+.result{text-align:center;padding:26px 18px;margin-bottom:14px}
+.result .big{font-size:60px;line-height:1;margin-bottom:6px}
+.result h2{margin:0 0 6px;font-size:26px;font-weight:1000}
+.result p{margin:0 0 14px;color:var(--muted);font-weight:700}
+.starline{font-size:40px;letter-spacing:6px;margin:6px 0 12px}
+.starline .off{opacity:.22;filter:grayscale(1)}
+.stat{display:flex;justify-content:space-around;gap:10px;margin-top:6px}
+.stat div b{display:block;font-size:24px;font-weight:1000;font-variant-numeric:tabular-nums}
+.stat div span{font-size:13px;color:var(--muted);font-weight:800}
+
+/* confetti */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti i{position:absolute;top:-24px;width:10px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.9}}
+.mini-note{font-size:13.5px;color:var(--muted);font-weight:700;text-align:center;margin:10px 4px 0;line-height:1.5}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="topbar">
+    <button class="icon-btn" id="back" hidden aria-label="Назад">←</button>
+    <div class="crumb" id="crumb">Округляндія</div>
+    <div class="stars-chip" id="starchip">⭐ <span id="starcount">0</span></div>
+    <button class="icon-btn" id="sound" aria-label="Звук">🔊</button>
+    <button class="icon-btn" id="theme" aria-label="Тема">🌙</button>
+  </div>
+
+  <!-- HOME -->
+  <section class="screen" id="s-home">
+    <div class="hero">
+      <h1>Округляндія</h1>
+      <p>Тренажер округлення чисел. Обери свій маршрут і проходь рівні — від простих десятків до від’ємних дробів.</p>
+      <div class="hero-demo">
+        <span class="from" id="demoFrom">4 738</span>
+        <span class="eq">≈</span>
+        <span class="to" id="demoTo">4 700</span>
+      </div>
+    </div>
+
+    <button class="mode-card a" data-mode="natural">
+      <span class="grade">5 клас</span>
+      <h2>Натуральні числа</h2>
+      <p>Десятки, сотні, тисячі, мільйони — і числова пряма як підказка.</p>
+      <div class="meter"><div class="bar"><i id="pn" style="width:0%"></i></div><span id="pnTxt">0 / 15 ⭐</span></div>
+      <span class="glyph">470</span>
+    </button>
+
+    <button class="mode-card b" data-mode="decimal">
+      <span class="grade">6 клас</span>
+      <h2>Десяткові та від’ємні</h2>
+      <p>Десяті, соті, тисячні й числа зі знаком «мінус».</p>
+      <div class="meter"><div class="bar"><i id="pd" style="width:0%"></i></div><span id="pdTxt">0 / 15 ⭐</span></div>
+      <span class="glyph">−3,7</span>
+    </button>
+
+    <div class="foot">
+      <button class="link-btn" id="reset">Скинути прогрес</button>
+      <a class="catalog-link" href="../../../">До каталогу</a>
+    </div>
+    <p class="mini-note">Підказка для уроку: після кожної відповіді гра показує, на яку цифру треба було дивитися.</p>
+  </section>
+
+  <!-- LEVELS -->
+  <section class="screen" id="s-levels" hidden>
+    <div class="list-head">
+      <h2 id="lvHead">Натуральні числа</h2>
+      <p id="lvSub">Рівні відкриваються по черзі. Мінімум одна зірка — і наступний уже твій.</p>
+    </div>
+    <div id="lvList"></div>
+  </section>
+
+  <!-- RULE -->
+  <section class="screen rule" id="s-rule" hidden>
+    <div class="list-head">
+      <h2 id="ruleTitle">Правило</h2>
+      <p class="lead" id="ruleSub"></p>
+    </div>
+    <div class="card rulebox" id="ruleBody"></div>
+    <button class="btn" id="startLevel">Зрозуміло, починаємо</button>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="s-game" hidden>
+    <div class="hud">
+      <div class="bar"><i id="qbar" style="width:0%"></i></div>
+      <div class="streak" id="streak"></div>
+      <div class="score" id="score">0</div>
+    </div>
+    <div class="card qcard" id="qcard"></div>
+    <div class="hint-zone">
+      <button class="link-btn" id="hint" type="button" aria-expanded="false" aria-controls="hintText">Підказка</button>
+      <p class="hint-text" id="hintText" hidden aria-live="polite"></p>
+    </div>
+    <div id="answer"></div>
+    <div id="fb" aria-live="polite"></div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen" id="s-result" hidden>
+    <div class="card result" id="resultCard"></div>
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn secondary" id="again">Ще раз</button>
+      <button class="btn" id="next">Далі</button>
+    </div>
+    <button class="btn secondary" id="toLevels">До списку рівнів</button>
+  </section>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ helpers ============ */
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const n=document.createElement(t);if(c)n.className=c;if(h!==undefined)n.innerHTML=h;return n;};
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[rnd(0,a.length-1)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);const t=a[i];a[i]=a[j];a[j]=t;}return a;};
+const P10=e=>Math.pow(10,e);
+const mk=(i,s)=>({i:i,s:s||0});
+const num=v=>v.i/P10(v.s);
+
+/* ---- rounding on integers (no float errors) ---- */
+function qdiv(a,f){const rem=a%f;return{base:(a-rem)/f,rem:rem};}
+function res(q,e,sign){const ds=Math.max(0,-e);return mk(sign*q*P10(e+ds),ds);}
+function roundV(v,e){const sg=v.i<0?-1:1,a=Math.abs(v.i),f=P10(e+v.s),d=qdiv(a,f);
+  return res(d.rem*2>=f?d.base+1:d.base,e,sg);}
+function truncV(v,e){const sg=v.i<0?-1:1,a=Math.abs(v.i),f=P10(e+v.s),d=qdiv(a,f);return res(d.base,e,sg);}
+function awayV(v,e){const sg=v.i<0?-1:1,a=Math.abs(v.i),f=P10(e+v.s),d=qdiv(a,f);
+  return res(d.rem>0?d.base+1:d.base,e,sg);}
+function isHalf(v,e){const a=Math.abs(v.i),f=P10(e+v.s),d=qdiv(a,f);return d.rem*2===f;}
+function isRound(v,e){return Math.abs(v.i)%P10(e+v.s)===0;}
+function neighbours(v,e){ // left/right on the real number line
+  const f=P10(e+v.s);let k=Math.trunc(v.i/f);
+  if(v.i%f!==0&&v.i<0)k-=1;
+  return {left:roundV(mk(k*f,v.s),e),right:roundV(mk((k+1)*f,v.s),e),k:k,f:f};
+}
+function digitAt(v,exp){const p=exp+v.s;if(p<0)return 0;return Math.floor(Math.abs(v.i)/P10(p))%10;}
+function addUnits(v,e,n){const f=P10(e+v.s);return mk(v.i+n*f,v.s);}
+
+/* ---- formatting ---- */
+function parts(v){
+  const neg=v.i<0,abs=String(Math.abs(v.i)).padStart(v.s+1,'0'),cut=abs.length-v.s;
+  const ip=abs.slice(0,cut)||'0',fp=v.s?abs.slice(cut):'';
+  const out=[];
+  if(neg)out.push({ch:'−'});
+  const grp=ip.length>=5;
+  for(let j=0;j<ip.length;j++){
+    if(grp&&j>0&&(ip.length-j)%3===0)out.push({ch:'\u2009'});
+    out.push({ch:ip[j],exp:ip.length-1-j});
+  }
+  if(fp){out.push({ch:','});for(let j=0;j<fp.length;j++)out.push({ch:fp[j],exp:-(j+1)});}
+  return out;
+}
+const fmt=v=>parts(v).map(p=>p.ch).join('');
+function fmtHL(v,e){
+  return parts(v).map(p=>{
+    if(p.exp===undefined)return p.ch;
+    if(p.exp===e)return '<span class="d-place">'+p.ch+'</span>';
+    if(p.exp===e-1)return '<span class="d-next">'+p.ch+'</span>';
+    if(p.exp<e-1)return '<span class="d-tail">'+p.ch+'</span>';
+    return p.ch;
+  }).join('');
+}
+const same=(a,b)=>Math.abs(num(a)-num(b))<1e-9;
+
+const PLACES={
+  6:'мільйонів',5:'сотень тисяч',4:'десятків тисяч',3:'тисяч',2:'сотень',1:'десятків',
+  0:'одиниць','-1':'десятих','-2':'сотих','-3':'тисячних','-4':'десятитисячних'
+};
+const PLACE1={6:'мільйонів',5:'сотень тисяч',4:'десятків тисяч',3:'тисяч',2:'сотень',1:'десятків',
+  0:'одиниць','-1':'десятих','-2':'сотих','-3':'тисячних','-4':'десятитисячних'};
+const toPlace=e=>'до '+PLACES[e];
+
+/* ============ storage ============ */
+const KEY='okruhlyandiya.v1';
+let save={natural:{},decimal:{},marathon:{natural:0,decimal:0},sound:true,theme:null};
+try{
+  const raw=localStorage.getItem(KEY),stored=raw?JSON.parse(raw):null;
+  if(stored&&typeof stored==='object'){
+    if(stored.natural&&typeof stored.natural==='object')save.natural=stored.natural;
+    if(stored.decimal&&typeof stored.decimal==='object')save.decimal=stored.decimal;
+    if(stored.marathon&&typeof stored.marathon==='object'){
+      save.marathon.natural=Number.isFinite(stored.marathon.natural)?stored.marathon.natural:0;
+      save.marathon.decimal=Number.isFinite(stored.marathon.decimal)?stored.marathon.decimal:0;
+    }
+    if(typeof stored.sound==='boolean')save.sound=stored.sound;
+    if(stored.theme==='light'||stored.theme==='dark'||stored.theme===null)save.theme=stored.theme;
+  }
+}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
+
+/* ============ sound ============ */
+let actx=null;
+function tone(freq,dur,when,type,gain){
+  if(!save.sound)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+(when||0);
+    o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(gain||0.14,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur+0.05);
+  }catch(e){}
+}
+const sGood=()=>{tone(660,.14,0,'triangle');tone(990,.22,.09,'triangle');};
+const sBad =()=>{tone(200,.2,0,'sawtooth',.09);tone(150,.26,.1,'sawtooth',.08);};
+const sTap =()=>tone(520,.05,0,'square',.05);
+const sWin =()=>{[523,659,784,1046].forEach((f,i)=>tone(f,.28,i*.1,'triangle',.13));};
+
+/* ============ number generators ============ */
+function makeNat(e,dmin,dmax){
+  const d=rnd(Math.max(dmin,e+1),dmax);
+  let n=rnd(P10(d-1),P10(d)-1);
+  if(n%P10(e)===0)n+=rnd(1,P10(e)-1);
+  return mk(n,0);
+}
+function makeCarry(e){ // 1 995 -> 2 000
+  const base=rnd(2,60)*P10(e+1);
+  return mk(base-rnd(1,Math.max(1,Math.floor(P10(e)/2))),0);
+}
+function makeDec(e,extra,neg){
+  const s=-e+extra;
+  const whole=rnd(0,e>=0?49:19);
+  let i=whole*P10(s)+rnd(0,P10(s)-1);
+  if(i%P10(e+s)===0)i+=rnd(1,P10(e+s)-1);
+  let v=mk(i,s);
+  if(neg){
+    if(isHalf(v,e))v=mk(v.i+1,s);       // уникаємо спірного «рівно половина» для мінусів
+    v=mk(-v.i,s);
+  }
+  return v;
+}
+function makeDecCarry(e,extra,neg){ // 9,97 -> 10,0
+  const s=-e+extra;
+  const whole=rnd(1,19);
+  const i=whole*P10(s)-rnd(1,Math.floor(P10(e+s)/2));
+  let v=mk(i,s);
+  if(neg){if(isHalf(v,e))v=mk(v.i+1,s);v=mk(-v.i,s);}
+  return v;
+}
+/* ставимо потрібну цифру в заданий розряд */
+function setDigit(v,exp,d){
+  const p=exp+v.s;
+  if(p<0)return v;
+  const sg=v.i<0?-1:1,a=Math.abs(v.i);
+  const cur=Math.floor(a/P10(p))%10;
+  let na=a+(d-cur)*P10(p);
+  if(na<=0)na+=rnd(1,9)*P10(p+1);
+  return mk(sg*na,v.s);
+}
+/* баланс: половина завдань округлюється вниз, половина — вгору */
+function applyDir(v,e,dir){
+  if(e-1+v.s<0)return v;
+  let nv=setDigit(v,e-1,dir==='up'?rnd(5,9):rnd(0,4));
+  if(isRound(nv,e))nv=setDigit(nv,e-1,dir==='up'?rnd(5,9):rnd(1,4));
+  if(nv.i<0&&isHalf(nv,e))nv=mk(nv.i-1,nv.s);
+  const minS=Math.max(0,1-e);
+  while(nv.s>minS&&nv.i%10===0)nv=mk(nv.i/10,nv.s-1);
+  return nv;
+}
+function dirPlan(n){
+  const out=[];
+  while(out.length<n)shuffle(['down','up']).forEach(d=>out.push(d));
+  return out.slice(0,n);
+}
+
+/* ============ question builders ============ */
+const CONTEXTS=[
+  n=>'У шкільній бібліотеці '+n+' книжок.',
+  n=>'На стадіоні було '+n+' глядачів.',
+  n=>'Відстань між містами — '+n+' км.',
+  n=>'Завод випустив '+n+' деталей.',
+  n=>'У місті живе '+n+' людей.'
+];
+
+function optionSet(v,e){
+  const cor=roundV(v,e);
+  const primaryRaw=[truncV(v,e),awayV(v,e),roundV(v,e+1),roundV(v,e-1)];
+  const spare=[];
+  for(let k=1;k<=6;k++){spare.push(addUnits(cor,e,k));spare.push(addUnits(cor,e,-k));}
+  const seen={};seen[fmt(cor)]=1;
+  const keep=(c,loose)=>{
+    if(same(c,cor))return false;
+    if(!loose){
+      if(num(v)>=0&&num(c)<0)return false;
+      if(num(v)<0&&num(c)>0)return false;
+      if(num(c)===0&&e>=1)return false;
+    }
+    const k=fmt(c);
+    if(seen[k])return false;
+    seen[k]=1;return true;
+  };
+  const primary=primaryRaw.filter(c=>keep(c,false));
+  const extra=spare.filter(c=>keep(c,false));
+  let opts=shuffle(primary).slice(0,3);
+  let j=0;
+  while(opts.length<3&&j<extra.length)opts.push(extra[j++]);
+  if(opts.length<3){
+    const loose=spare.filter(c=>keep(c,true));
+    let m=0;while(opts.length<3&&m<loose.length)opts.push(loose[m++]);
+  }
+  return shuffle(opts.concat([cor])).map(x=>({v:x,ok:fmt(x)===fmt(cor)}));
+}
+
+function build(type,v,e,useContext){
+  const cor=roundV(v,e);
+  if(type==='input'){
+    let task='Округли число '+toPlace(e)+'.';
+    if(useContext&&e>=1)task=pick(CONTEXTS)(fmt(v))+' Округли '+toPlace(e)+'.';
+    return {type:'input',v:v,e:e,cor:cor,task:task};
+  }
+  if(type==='choice'){
+    return {type:'choice',v:v,e:e,cor:cor,task:'Округли число '+toPlace(e)+'. Обери правильну відповідь.',opts:optionSet(v,e)};
+  }
+  if(type==='line'){
+    const nb=neighbours(v,e);
+    return {type:'line',v:v,e:e,cor:cor,nb:nb,
+      task:'Між якими числами «живе» це число і до якого воно ближче? Округлюємо '+toPlace(e)+'.'};
+  }
+  if(type==='reverse'){
+    const cs=e>=1?0:(-e+1),base=cor.i*P10(cs-cor.s),step=P10(e+cs)/10;
+    const good=[],bad=[];
+    for(let off=-14;off<=14;off++){
+      if(off===0)continue;
+      const c=mk(base+off*step,cs);
+      if(num(c)===0)continue;
+      if(same(roundV(c,e),cor))good.push(c);else bad.push(c);
+    }
+    const opts=shuffle(shuffle(bad).slice(0,3).concat([pick(good)])).map(x=>({v:x,ok:same(roundV(x,e),cor)}));
+    return {type:'choice',v:null,e:e,cor:cor,opts:opts,
+      task:'Число округлили '+toPlace(e)+' і отримали <b>'+fmt(cor)+'</b>. Яке число могло бути на початку?',
+      showNum:false};
+  }
+  if(type==='multi'){
+    const cs=e>=1?0:(-e+1),base=cor.i*P10(cs-cor.s),step=P10(e+cs)/10;
+    const good=[],bad=[];
+    for(let off=-14;off<=14;off++){
+      const c=mk(base+off*step,cs);
+      if(num(c)===0)continue;
+      if(same(roundV(c,e),cor))good.push(c);else bad.push(c);
+    }
+    const chosen=shuffle(shuffle(good).slice(0,rnd(2,3)).concat(shuffle(bad).slice(0,3)));
+    return {type:'multi',v:null,e:e,cor:cor,
+      task:'Познач <b>усі</b> числа, які після округлення '+toPlace(e)+' дають <b>'+fmt(cor)+'</b>.',
+      opts:chosen.map(x=>({v:x,ok:same(roundV(x,e),cor)}))};
+  }
+}
+
+/* ============ levels ============ */
+function L(o){return o;}
+const LEVELS={
+natural:[
+ L({icon:'🔟',title:'Десятки',sub:'Двоцифрові та трицифрові числа',
+   rule:{lead:'Округлити до десятків — означає замінити число найближчим, що закінчується нулем.',
+   body:'<p>Дивимось на <b>цифру одиниць</b> — саме вона вирішує.</p><ul>'+
+        '<li>0, 1, 2, 3, 4 → десятки <b>не змінюємо</b>, одиниці замінюємо нулем;</li>'+
+        '<li>5, 6, 7, 8, 9 → десятки <b>збільшуємо на 1</b>, одиниці замінюємо нулем.</li></ul>'+
+        '<p>Знак ≈ читаємо «приблизно дорівнює».</p>'+
+        '<div class="ex"><span>4<em>3</em> ≈ 40</span><span>4<em>7</em> ≈ 50</span><span>4<em>5</em> ≈ 50</span><span>29<em>8</em> ≈ 300</span></div>'},
+   types:['line','line','choice','choice','input','input','line','input'],
+   make:i=>({v:makeNat(1,i<3?2:3,i<3?2:3),e:1})}),
+ L({icon:'💯',title:'Сотні',sub:'Три- і чотирицифрові числа',
+   rule:{lead:'Правило те саме, але «вирішальна» цифра зміщується.',
+   body:'<p>Округлюючи до сотень, дивимось на <b>цифру десятків</b>.</p><ul>'+
+        '<li>десятків 0–4 → сотні залишаємо;</li><li>десятків 5–9 → сотні збільшуємо на 1.</li></ul>'+
+        '<p>Усі цифри <b>праворуч</b> від сотень стають нулями.</p>'+
+        '<div class="ex"><span>47<em>3</em>8 ≈ 4700</span><span>47<em>6</em>2 ≈ 4800</span><span>9<em>5</em>0 ≈ 1000</span></div>'},
+   types:['line','choice','choice','input','input','line','input','input'],
+   make:i=>({v:makeNat(2,3,i<4?3:4),e:2})}),
+ L({icon:'🏔️',title:'Тисячі',sub:'Від 4 до 6 цифр',
+   rule:{lead:'Чим більший розряд, тим більше нулів у відповіді.',
+   body:'<p>Округлюємо до тисяч → дивимось на <b>цифру сотень</b>.</p>'+
+        '<p>Розряд тисяч або залишається, або зростає на 1, а <b>три останні цифри</b> стають нулями.</p>'+
+        '<div class="ex"><span>12 <em>3</em>45 ≈ 12 000</span><span>12 <em>6</em>45 ≈ 13 000</span><span>9 <em>5</em>00 ≈ 10 000</span></div>'},
+   types:['choice','line','input','input','choice','input','input','input'],
+   make:i=>({v:makeNat(3,4,i<4?5:6),e:3})}),
+ L({icon:'🚀',title:'Великі числа',sub:'Десятки тисяч, сотні тисяч, мільйони',
+   rule:{lead:'Один алгоритм працює для будь-якого розряду.',
+   body:'<p>1. Знаходимо потрібний розряд.<br>2. Дивимось на <b>наступну цифру праворуч</b>.<br>'+
+        '3. Якщо вона ≥ 5 — збільшуємо розряд на 1.<br>4. Усі цифри праворуч замінюємо нулями.</p>'+
+        '<div class="ex"><span>3 <em>7</em>84 291 ≈ 4 000 000</span><span>52 <em>4</em>17 ≈ 52 000</span></div>'},
+   types:['choice','input','choice','input','input','choice','input','input'],
+   make:i=>{const e=pick(i<4?[3,4]:[4,5,6]);return {v:makeNat(e,e+2,e+3),e:e};}}),
+ L({icon:'👑',title:'Майстер',sub:'Мішанина, зворотні задачі та переходи через розряд',
+   rule:{lead:'Найскладніше — коли округлення «перекидає» число в наступний розряд.',
+   body:'<p>1 <b>9</b>95 ≈ 2 000 (до десятків): 5 збільшує 9 десятків, тому змінюється і сотня, і тисяча.</p>'+
+        '<p>У зворотних задачах міркуємо навпаки: якщо після округлення до сотень вийшло 3 400, '+
+        'то початкове число було десь від <b>3 350</b> до <b>3 449</b>.</p>'},
+   types:['input','reverse','choice','multi','input','reverse','input','multi'],
+   make:i=>{const e=pick([1,2,3,4]);
+     const v=Math.random()<0.4?makeCarry(e):makeNat(e,e+2,e+3);return{v:v,e:e};}})
+],
+decimal:[
+ L({icon:'1️⃣',title:'До одиниць',sub:'Десяткові дроби без мінуса',
+   rule:{lead:'Округлити до одиниць — знайти найближче ціле число.',
+   body:'<p>Дивимось на <b>цифру десятих</b> (перша після коми).</p><ul>'+
+        '<li>0–4 → ціла частина не змінюється;</li><li>5–9 → ціла частина збільшується на 1.</li></ul>'+
+        '<p>Дробову частину <b>відкидаємо</b>, нулі замість неї не пишемо.</p>'+
+        '<div class="ex"><span>7,<em>3</em>1 ≈ 7</span><span>7,<em>6</em>2 ≈ 8</span><span>7,<em>5</em> ≈ 8</span></div>'},
+   types:['line','line','choice','input','choice','input','line','input'],
+   make:i=>({v:makeDec(0,i<4?1:2,false),e:0})}),
+ L({icon:'🔸',title:'До десятих',sub:'Одна цифра після коми',
+   rule:{lead:'Після округлення до десятих має лишитися рівно одна цифра після коми.',
+   body:'<p>Вирішує <b>цифра сотих</b> (друга після коми).</p>'+
+        '<p>Усі цифри після десятих просто <b>відкидаємо</b> — нулі дописувати не треба.</p>'+
+        '<div class="ex"><span>2,3<em>4</em> ≈ 2,3</span><span>2,3<em>6</em> ≈ 2,4</span><span>2,9<em>7</em> ≈ 3,0</span></div>'},
+   types:['line','choice','input','choice','input','line','input','input'],
+   make:i=>({v:makeDec(-1,i<4?1:2,false),e:-1})}),
+ L({icon:'🔬',title:'Соті й тисячні',sub:'Точність зростає',
+   rule:{lead:'Розряди після коми: десяті, соті, тисячні.',
+   body:'<p>До <b>сотих</b> → лишаємо дві цифри після коми, дивимось на тисячні.<br>'+
+        'До <b>тисячних</b> → лишаємо три цифри, дивимось на десятитисячні.</p>'+
+        '<div class="ex"><span>0,472<em>8</em> ≈ 0,473</span><span>1,34<em>2</em> ≈ 1,34</span><span>5,99<em>6</em> ≈ 6,00</span></div>'},
+   types:['choice','input','input','choice','input','input','choice','input'],
+   make:i=>{const e=i<3?-2:pick([-2,-3]);return {v:makeDec(e,1+(i>4?1:0),false),e:e};}}),
+ L({icon:'❄️',title:'Від’ємні числа',sub:'Округлення зі знаком «мінус»',
+   rule:{lead:'Знак «мінус» нікуди не дівається — він просто чекає осторонь.',
+   body:'<p>1. Забуваємо про мінус і округлюємо <b>модуль</b> числа за звичайним правилом.<br>'+
+        '2. Повертаємо знак «−» на місце.</p>'+
+        '<p>На числовій прямій −3,7 стоїть ближче до <b>−4</b>, ніж до −3, бо чим більший модуль, тим лівіше число.</p>'+
+        '<div class="ex"><span>−3,<em>7</em> ≈ −4</span><span>−3,<em>2</em> ≈ −3</span><span>−0,4<em>6</em> ≈ −0,5</span></div>'},
+   types:['line','choice','input','line','input','choice','input','input'],
+   make:i=>{const e=i<3?0:pick([0,-1,-2]);return {v:makeDec(e,1+(i>4?1:0),true),e:e};}}),
+ L({icon:'👑',title:'Майстер',sub:'Все разом: дроби, мінуси, зворотні задачі',
+   rule:{lead:'Перевіряємо все одразу — і найпідступніші випадки.',
+   body:'<p>Стеж за переходом через розряд: 9,9<b>7</b> ≈ 10,0, а не 9,10.</p>'+
+        '<p>У зворотних задачах згадай межі: якщо після округлення до десятих вийшло 2,4, '+
+        'то початкове число було від <b>2,35</b> до <b>2,449…</b></p>'+
+        '<p>Для від’ємних чисел спочатку працюємо з модулем, знак додаємо в кінці.</p>'},
+   types:['input','reverse','choice','multi','input','reverse','input','multi'],
+   make:i=>{const e=pick([0,-1,-2]),neg=Math.random()<0.4;
+     const v=Math.random()<0.3?makeDecCarry(e,1,neg):makeDec(e,rnd(1,2),neg);return{v:v,e:e};}})
+]};
+const MODE_META={
+  natural:{name:'Натуральні числа',grade:'5 клас'},
+  decimal:{name:'Десяткові та від’ємні',grade:'6 клас'}
+};
+
+/* ============ app state ============ */
+let mode='natural',lvIdx=0,marathon=false;
+let game=null;
+window.__okruhlyandiya={
+  state:()=>({mode:mode,level:lvIdx,marathon:marathon,game:game}),
+  format:fmt,
+  round:roundV
+};
+
+/* ============ screens ============ */
+const screens=['s-home','s-levels','s-rule','s-game','s-result'];
+function show(id,crumb,backTo){
+  screens.forEach(s=>$('#'+s).hidden=(s!==id));
+  $('#crumb').textContent=crumb||'Округляндія';
+  $('#back').hidden=!backTo;
+  $('#back').dataset.to=backTo||'';
+  window.scrollTo({top:0,behavior:'instant'in document.documentElement.style?'instant':'auto'});
+}
+$('#back').addEventListener('click',()=>{
+  const to=$('#back').dataset.to;
+  if(to==='home')goHome();else if(to==='levels')goLevels(mode);
+});
+
+/* ---- home ---- */
+function starsOf(m){let t=0;for(let i=0;i<5;i++)t+=(save[m][i]||0);return t;}
+function refreshHome(){
+  const tn=starsOf('natural'),td=starsOf('decimal');
+  $('#starcount').textContent=tn+td;
+  $('#pn').style.width=(tn/15*100)+'%';$('#pnTxt').textContent=tn+' / 15 ⭐';
+  $('#pd').style.width=(td/15*100)+'%';$('#pdTxt').textContent=td+' / 15 ⭐';
+}
+function goHome(){mode='natural';refreshHome();show('s-home','Округляндія',null);}
+document.querySelectorAll('.mode-card').forEach(c=>c.addEventListener('click',()=>{sTap();goLevels(c.dataset.mode);}));
+$('#reset').addEventListener('click',()=>{
+  if(confirm('Скинути весь прогрес і зірки?')){
+    save.natural={};save.decimal={};save.marathon={natural:0,decimal:0};persist();refreshHome();
+  }
+});
+
+/* ---- levels ---- */
+function goLevels(m){
+  mode=m;marathon=false;
+  const meta=MODE_META[m];
+  $('#lvHead').textContent=meta.name;
+  $('#lvSub').textContent=meta.grade+' · рівні відкриваються по черзі, потрібна хоча б одна зірка.';
+  const list=$('#lvList');list.innerHTML='';
+  LEVELS[m].forEach((lv,i)=>{
+    const got=save[m][i]||0;
+    const unlocked=i===0||(save[m][i-1]||0)>0;
+    const b=el('button','lvl'+(got?' done':''));
+    b.disabled=!unlocked;
+    b.innerHTML='<span class="num">'+(unlocked?lv.icon:'🔒')+'</span>'+
+      '<span class="meta"><b>'+(i+1)+'. '+lv.title+'</b><span>'+lv.sub+'</span></span>'+
+      '<span class="stars">'+(unlocked?stars(got):'')+'</span>';
+    b.addEventListener('click',()=>{sTap();openRule(i);});
+    list.appendChild(b);
+  });
+  const allDone=LEVELS[m].every((_,i)=>(save[m][i]||0)>0);
+  const mb=el('button','lvl marathon');
+  mb.disabled=!allDone;
+  mb.innerHTML='<span class="num">'+(allDone?'🔥':'🔒')+'</span>'+
+    '<span class="meta"><b>Марафон</b><span>'+(allDone?'12 випадкових завдань з усіх рівнів. Рекорд: '+(save.marathon[m]||0):'Відкриється, коли пройдеш усі 5 рівнів')+'</span></span>';
+  mb.addEventListener('click',()=>{if(allDone){sTap();startMarathon();}});
+  list.appendChild(mb);
+  show('s-levels',meta.name,'home');
+}
+function stars(n){let s='';for(let i=0;i<3;i++)s+=i<n?'⭐':'☆';return s;}
+
+/* ---- rule ---- */
+function openRule(i){
+  lvIdx=i;marathon=false;
+  const lv=LEVELS[mode][i];
+  $('#ruleTitle').textContent=lv.icon+' '+lv.title;
+  $('#ruleSub').textContent=lv.rule.lead;
+  $('#ruleBody').innerHTML=lv.rule.body;
+  show('s-rule',MODE_META[mode].name+' · рівень '+(i+1),'levels');
+}
+$('#startLevel').addEventListener('click',()=>{sTap();startLevel();});
+
+/* ============ game engine ============ */
+function makeQuestions(){
+  const lv=LEVELS[mode][lvIdx];
+  const qs=[],dirs=dirPlan(lv.types.length);
+  lv.types.forEach((t,i)=>{
+    const g=lv.make(i);
+    qs.push(build(t,applyDir(g.v,g.e,dirs[i]),g.e,t==='input'&&Math.random()<0.35));
+  });
+  return qs;
+}
+function makeMarathon(){
+  const qs=[],dirs=dirPlan(12);
+  for(let i=0;i<12;i++){
+    const li=Math.min(4,Math.floor(i/2.6));
+    const lv=LEVELS[mode][rnd(Math.max(0,li-1),li)];
+    const g=lv.make(rnd(0,7));
+    const t=pick(i<3?['choice','input','line']:['input','input','choice','line','reverse','multi']);
+    qs.push(build(t,applyDir(g.v,g.e,dirs[i]),g.e,false));
+  }
+  return qs;
+}
+function startLevel(){game=newGame(makeQuestions());render();}
+function startMarathon(){marathon=true;game=newGame(makeMarathon());render();}
+function newGame(qs){return {qs:qs,i:0,score:0,streak:0,best:0,right:0,answered:false,entry:'',sel:[]};}
+
+function render(){
+  const g=game,q=g.qs[g.i];
+  show('s-game',(marathon?'Марафон':MODE_META[mode].name+' · '+LEVELS[mode][lvIdx].title)+' · '+(g.i+1)+'/'+g.qs.length,'levels');
+  $('#qbar').style.width=(g.i/g.qs.length*100)+'%';
+  $('#score').textContent=g.score;
+  $('#streak').textContent=g.streak>=2?('🔥 '+g.streak):'';
+  $('#fb').innerHTML='';
+  $('#hint').disabled=false;
+  $('#hint').setAttribute('aria-expanded','false');
+  $('#hintText').hidden=true;
+  $('#hintText').textContent='';
+  const card=$('#qcard');card.innerHTML='';
+  card.appendChild(el('p','task',q.task));
+  if(q.v){
+    const bn=el('div','bignum'+(String(fmt(q.v)).length>9?' small':''),fmt(q.v));
+    card.appendChild(bn);
+    card.appendChild(el('div','hint-place','округлюємо '+toPlace(q.e)));
+  }
+  const ans=$('#answer');ans.innerHTML='';ans._press=null;
+  g.entry='';g.sel=[];g.answered=false;
+  if(q.type==='input')renderInput(q,ans);
+  else if(q.type==='choice')renderChoice(q,ans);
+  else if(q.type==='line')renderLine(q,ans,card);
+  else if(q.type==='multi')renderMulti(q,ans);
+}
+
+function hintFor(q){
+  if(q.type==='line')return 'Знайди середину між двома сусідніми числами й обери ближче. На точній середині обираємо число, яке далі від нуля.';
+  if(q.type==='multi'||!q.v)return 'Округли кожен варіант окремо. На точній половині цифра 5 збільшує попередню цифру; для від’ємного числа спочатку округли модуль, а потім поверни знак «−».';
+  return 'Знайди розряд '+PLACES[q.e]+', а потім подивись на наступну цифру праворуч. 0–4 не змінюють вибраний розряд, 5–9 збільшують його на 1.'+(q.v.i<0?' Працюй з модулем числа й наприкінці поверни знак «−».':'');
+}
+$('#hint').addEventListener('click',()=>{
+  if(!game)return;
+  const text=$('#hintText'),open=!text.hidden;
+  text.hidden=open;
+  $('#hint').setAttribute('aria-expanded',String(!open));
+  if(!open)text.textContent=hintFor(game.qs[game.i]);
+});
+
+/* ---- input ---- */
+function renderInput(q,ans){
+  const entry=el('div','entry empty','?');
+  entry.setAttribute('role','status');entry.setAttribute('aria-label','Введена відповідь');
+  ans.appendChild(entry);
+  const pad=el('div','pad');
+  const dec=q.e<0||q.cor.s>0||q.v.s>0;
+  const keys=['7','8','9','4','5','6','1','2','3',dec?',':'000','0','⌫'];
+  keys.forEach(k=>{
+    const b=el('button','key'+(k===','||k==='000'||k==='⌫'?' util':''),k);
+    b.type='button';
+    b.setAttribute('aria-label',k==='⌫'?'Стерти останній символ':k===','?'Десяткова кома':k==='000'?'Три нулі':k);
+    b.addEventListener('click',()=>{press(k);});
+    pad.appendChild(b);
+  });
+  ans.appendChild(pad);
+  const minusRow=el('div','row');
+  if(num(q.v)<0||q.cor.i<0){
+    const mb=el('button','key util','−');mb.style.flex='1';
+    mb.type='button';mb.setAttribute('aria-label','Знак мінус');
+    mb.addEventListener('click',()=>press('-'));
+    minusRow.appendChild(mb);ans.appendChild(minusRow);
+    minusRow.style.marginBottom='10px';
+  }
+  const check=el('button','btn','Перевірити');
+  check.disabled=true;
+  check.addEventListener('click',()=>{
+    const user=parseEntry(game.entry);
+    if(user===null)return;
+    judge(Math.abs(user-num(q.cor))<1e-9,fmtUser(game.entry));
+  });
+  ans.appendChild(check);
+
+  function draw(){
+    const g=game;
+    entry.textContent=g.entry===''?'?':fmtUser(g.entry);
+    entry.classList.toggle('empty',g.entry==='');
+    check.disabled=parseEntry(g.entry)===null;
+  }
+  function press(k){
+    if(game.answered)return;
+    sTap();
+    let s=game.entry;
+    if(k==='⌫')s=s.slice(0,-1);
+    else if(k==='-'){s=s.charAt(0)==='-'?s.slice(1):'-'+s;}
+    else if(k===','){if(s.indexOf(',')<0&&s!==''&&s!=='-')s+=',';}
+    else if(k==='000'){if(s!==''&&s!=='-'&&s.replace('-','').length<10)s+='000';}
+    else{if(s.replace('-','').replace(',','').length<11)s+=k;}
+    game.entry=s;draw();
+  }
+  ans._press=press;
+  draw();
+}
+function fmtUser(s){
+  if(s==='')return '?';
+  const neg=s.charAt(0)==='-';
+  let t=neg?s.slice(1):s;
+  const c=t.split(',');
+  let ip=c[0]||'';
+  if(ip.length>=5)ip=ip.replace(/\B(?=(\d{3})+(?!\d))/g,'\u2009');
+  return (neg?'−':'')+ip+(c.length>1?','+c[1]:'');
+}
+function parseEntry(s){
+  if(s===''||s==='-'||s==='-,'||s===',')return null;
+  const t=s.replace(',', '.');
+  if(t.charAt(t.length-1)==='.')return null;
+  const n=Number(t);
+  return isFinite(n)?n:null;
+}
+document.addEventListener('keydown',e=>{
+  if($('#s-game').hidden||game===null||game.answered)return;
+  const ans=$('#answer');if(!ans._press)return;
+  if(/^[0-9]$/.test(e.key))ans._press(e.key);
+  else if(e.key===','||e.key==='.')ans._press(',');
+  else if(e.key==='-')ans._press('-');
+  else if(e.key==='Backspace')ans._press('⌫');
+  else if(e.key==='Enter'){const b=ans.querySelector('.btn');if(b&&!b.disabled)b.click();}
+});
+
+/* ---- choice ---- */
+function renderChoice(q,ans){
+  const wrap=el('div','opts');
+  q.opts.forEach(o=>{
+    const b=el('button','opt',fmt(o.v));
+    b.addEventListener('click',()=>{
+      if(game.answered)return;
+      wrap.querySelectorAll('.opt').forEach(x=>{
+        const oo=q.opts[[].indexOf.call(wrap.children,x)];
+        if(oo.ok)x.classList.add('ok');else x.classList.add('dim');
+      });
+      if(!o.ok)b.classList.remove('dim'),b.classList.add('no');
+      judge(o.ok,fmt(o.v),q.v?null:o.v);
+    });
+    wrap.appendChild(b);
+  });
+  ans.appendChild(wrap);
+}
+
+/* ---- number line ---- */
+function renderLine(q,ans,card){
+  const nb=q.nb,W=320,H=96,x0=26,x1=294;
+  const t=(q.v.i-nb.k*nb.f)/nb.f;
+  const x=x0+t*(x1-x0);
+  const svg=
+  '<svg class="nl" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="числова пряма">'+
+   '<line class="axis" x1="'+(x0-14)+'" y1="58" x2="'+(x1+14)+'" y2="58"/>'+
+   '<line class="tick" x1="'+x0+'" y1="46" x2="'+x0+'" y2="70"/>'+
+   '<line class="tick" x1="'+x1+'" y1="46" x2="'+x1+'" y2="70"/>'+
+   '<line class="mid" x1="'+((x0+x1)/2)+'" y1="44" x2="'+((x0+x1)/2)+'" y2="72"/>'+
+   '<text class="edge" x="'+x0+'" y="88" text-anchor="middle">'+fmt(nb.left)+'</text>'+
+   '<text class="edge" x="'+x1+'" y="88" text-anchor="middle">'+fmt(nb.right)+'</text>'+
+   '<text x="'+((x0+x1)/2)+'" y="88" text-anchor="middle">середина</text>'+
+   '<circle class="dot pulse" cx="'+x+'" cy="58" r="7"/>'+
+   '<text class="val" x="'+Math.min(Math.max(x,28),W-28)+'" y="30" text-anchor="middle">'+fmt(q.v)+'</text>'+
+  '</svg>';
+  const lw=el('div','line-wrap',svg);
+  card.appendChild(lw);
+  const wrap=el('div','opts two');
+  [nb.left,nb.right].forEach(cand=>{
+    const b=el('button','opt',fmt(cand));
+    const ok=same(cand,q.cor);
+    b.addEventListener('click',()=>{
+      if(game.answered)return;
+      [].forEach.call(wrap.children,(x2,idx)=>{
+        const c2=idx===0?nb.left:nb.right;
+        if(same(c2,q.cor))x2.classList.add('ok');else x2.classList.add('dim');
+      });
+      if(!ok){b.classList.remove('dim');b.classList.add('no');}
+      judge(ok,fmt(cand));
+    });
+    wrap.appendChild(b);
+  });
+  ans.appendChild(wrap);
+}
+
+/* ---- multi ---- */
+function renderMulti(q,ans){
+  const wrap=el('div','opts multi');
+  q.opts.forEach((o,idx)=>{
+    const b=el('button','opt',fmt(o.v));
+    b.type='button';b.setAttribute('aria-pressed','false');
+    b.addEventListener('click',()=>{
+      if(game.answered)return;
+      sTap();
+      b.classList.toggle('sel');
+      b.setAttribute('aria-pressed',String(b.classList.contains('sel')));
+      const p=game.sel.indexOf(idx);
+      if(p<0)game.sel.push(idx);else game.sel.splice(p,1);
+      check.disabled=game.sel.length===0;
+    });
+    wrap.appendChild(b);
+  });
+  ans.appendChild(wrap);
+  const check=el('button','btn','Перевірити');
+  check.disabled=true;check.style.marginTop='10px';
+  check.addEventListener('click',()=>{
+    let ok=true;
+    q.opts.forEach((o,idx)=>{
+      const b=wrap.children[idx],chosen=game.sel.indexOf(idx)>=0;
+      if(o.ok!==chosen)ok=false;
+      b.classList.remove('sel');
+      b.setAttribute('aria-pressed','false');
+      if(o.ok)b.classList.add('ok');else if(chosen)b.classList.add('no');else b.classList.add('dim');
+    });
+    judge(ok,null);
+  });
+  ans.appendChild(check);
+}
+
+/* ---- judging & explanation ---- */
+function judge(ok,userText){
+  const g=game,q=g.qs[g.i];
+  g.answered=true;
+  if(ok){
+    g.right++;g.streak++;g.best=Math.max(g.best,g.streak);
+    g.score+=10+Math.min(10,(g.streak-1)*2);
+    sGood();
+  }else{g.streak=0;sBad();$('#qcard').classList.add('shake');setTimeout(()=>$('#qcard').classList.remove('shake'),450);}
+  $('#score').textContent=g.score;
+  $('#streak').textContent=g.streak>=2?('🔥 '+g.streak):'';
+  const entry=$('#answer').querySelector('.entry');
+  if(entry){entry.classList.add(ok?'ok':'no');entry.classList.remove('empty');}
+  $('#answer').querySelectorAll('.btn,.key').forEach(b=>b.disabled=true);
+
+  const fb=el('div','card fb '+(ok?'good':'bad'));
+  fb.appendChild(el('p','verdict',(ok?'✅ Правильно!':'✏️ Ще подивимось')+(ok&&g.streak>=3?' <span style="font-size:15px;color:var(--tangerine)">серія '+g.streak+'</span>':'')));
+  fb.appendChild(explainBlock(q,ok));
+  const nx=el('button','btn'+(ok?' mint':''),g.i+1<g.qs.length?'Далі':'Підсумок');
+  nx.style.marginTop='12px';
+  nx.addEventListener('click',()=>{
+    g.i++;
+    if(g.i<g.qs.length){render();}else finish();
+  });
+  fb.appendChild(nx);
+  $('#fb').appendChild(fb);
+  fb.classList.add('pop');
+  setTimeout(()=>{nx.scrollIntoView({block:'nearest',behavior:'smooth'});},60);
+}
+
+function explainBlock(q,ok){
+  const box=el('div');
+  const e=q.e,cor=q.cor;
+  if(q.type==='multi'){
+    const good=q.opts.filter(o=>o.ok).map(o=>fmt(o.v)).join(', ');
+    box.appendChild(el('p','why','Округлюємо кожен варіант до <b>'+fmt(cor)+'</b> за правилом 0–4 / 5–9. На точній половині округлюємо модуль угору. Правильний набір: <b>'+good+'</b>.'));
+    return box;
+  }
+  if(!q.v){ // reverse
+    const f=P10(e),lo=num(cor)-f/2,hi=num(cor)+f/2;
+    let interval;
+    if(cor.i>0)interval='від <b>'+numStr(lo,e)+'</b> включно до <b>'+numStr(hi,e)+'</b> не включно';
+    else if(cor.i<0)interval='понад <b>'+numStr(lo,e)+'</b> до <b>'+numStr(hi,e)+'</b> включно';
+    else interval='понад <b>'+numStr(lo,e)+'</b> і менше <b>'+numStr(hi,e)+'</b>';
+    box.appendChild(el('p','why','Щоб після округлення '+toPlace(e)+' вийшло <b>'+fmt(cor)+'</b>, число має лежати '+interval+'.'));
+    return box;
+  }
+  const nd=digitAt(q.v,e-1);
+  const up=nd>=5;
+  box.appendChild(el('div','digits',fmtHL(q.v,e)+' &nbsp;≈&nbsp; '+fmt(cor)));
+  let txt='Розряд '+PLACES[e]+' підкреслено, а помаранчева цифра — <b>'+nd+'</b> — вирішальна. ';
+  txt+= up? 'Вона <b>≥ 5</b>, тому розряд '+PLACES[e]+' збільшуємо на 1'
+          : 'Вона <b>&lt; 5</b>, тому розряд '+PLACES[e]+' залишаємо без змін';
+  txt+= e>=0? ', а всі цифри праворуч замінюємо нулями.' : ', а зайві цифри після коми відкидаємо.';
+  if(q.v.i<0)txt+=' Число від’ємне: округлюємо модуль, знак «−» зберігаємо.';
+  txt+=' Відповідь: <b>'+fmt(cor)+'</b>.';
+  box.appendChild(el('p','why',txt));
+  return box;
+}
+function numStr(x,e){
+  const ds=e>=1?0:(-e+1);
+  const i=Math.round(x*P10(ds));
+  return fmt(mk(i,ds));
+}
+
+/* ---- finish ---- */
+function finish(){
+  const g=game,total=g.qs.length,pct=g.right/total;
+  let st=0;
+  if(g.right>=total-1)st=3;else if(pct>=0.7)st=2;else if(pct>=0.5)st=1;
+  const card=$('#resultCard');
+  let head,note;
+  if(st===3){head='Блискуче!';note='Ти впевнено володієш цим рівнем.';}
+  else if(st===2){head='Дуже добре!';note='Ще трохи практики — і буде три зірки.';}
+  else if(st===1){head='Рівень пройдено';note='Перечитай правило і спробуй ще раз на три зірки.';}
+  else {head='Майже вийшло';note='Повтори правило — і одразу спробуй знову, помилки тепер зрозумілі.';}
+
+  if(marathon){
+    const best=Math.max(save.marathon[mode]||0,g.score);
+    save.marathon[mode]=best;persist();
+    card.innerHTML='<div class="big">🔥</div><h2>Марафон завершено</h2>'+
+      '<p>'+g.right+' з '+total+' правильних відповідей</p>'+
+      '<div class="stat"><div><b>'+g.score+'</b><span>очки</span></div>'+
+      '<div><b>'+best+'</b><span>рекорд</span></div>'+
+      '<div><b>'+g.best+'</b><span>найдовша серія</span></div></div>';
+    $('#next').textContent='Ще марафон';
+    $('#next').onclick=()=>{sTap();startMarathon();};
+    if(g.score>=best&&g.right>=total*0.7)confetti();
+    sWin();
+  }else{
+    const prev=save[mode][lvIdx]||0;
+    if(st>prev){save[mode][lvIdx]=st;persist();}
+    card.innerHTML='<div class="big">'+(st>=2?'🎉':'💪')+'</div><h2>'+head+'</h2>'+
+      '<div class="starline">'+[0,1,2].map(i=>i<st?'⭐':'<span class="off">⭐</span>').join('')+'</div>'+
+      '<p>'+note+'</p>'+
+      '<div class="stat"><div><b>'+g.right+'/'+total+'</b><span>правильно</span></div>'+
+      '<div><b>'+g.score+'</b><span>очки</span></div>'+
+      '<div><b>'+g.best+'</b><span>серія</span></div></div>';
+    const hasNext=lvIdx<LEVELS[mode].length-1;
+    $('#next').textContent=st>0&&hasNext?'Наступний рівень':'Повторити правило';
+    $('#next').onclick=()=>{
+      sTap();
+      if(st>0&&hasNext)openRule(lvIdx+1);else openRule(lvIdx);
+    };
+    if(st>=2){confetti();sWin();}else sBad();
+  }
+  $('#again').onclick=()=>{sTap();marathon?startMarathon():startLevel();};
+  $('#toLevels').onclick=()=>{sTap();goLevels(mode);};
+  refreshHome();
+  show('s-result',marathon?'Марафон':'Підсумок рівня','levels');
+}
+
+function confetti(){
+  const box=el('div','confetti');
+  const cols=['#6d3bf5','#ff7a2f','#0ea472','#ffbc2e','#e5325b','#38bdf8'];
+  for(let i=0;i<34;i++){
+    const p=el('i');
+    p.style.left=rnd(0,100)+'%';
+    p.style.background=pick(cols);
+    p.style.animationDuration=(1+Math.random()*1.1)+'s';
+    p.style.animationDelay=(Math.random()*.35)+'s';
+    p.style.transform='rotate('+rnd(0,360)+'deg)';
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  setTimeout(()=>box.remove(),2600);
+}
+
+/* ---- settings ---- */
+function applyTheme(){
+  if(save.theme)document.documentElement.setAttribute('data-theme',save.theme);
+  else document.documentElement.removeAttribute('data-theme');
+  const dark=save.theme==='dark'||(!save.theme&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  $('#theme').textContent=dark?'☀️':'🌙';
+  $('#theme').setAttribute('aria-label',dark?'Увімкнути світлу тему':'Увімкнути темну тему');
+}
+$('#theme').addEventListener('click',()=>{
+  const dark=save.theme==='dark'||(!save.theme&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  save.theme=dark?'light':'dark';persist();applyTheme();
+});
+$('#sound').addEventListener('click',()=>{
+  save.sound=!save.sound;persist();
+  $('#sound').textContent=save.sound?'🔊':'🔇';
+  $('#sound').setAttribute('aria-label',save.sound?'Вимкнути звук':'Увімкнути звук');
+  if(save.sound)sTap();
+});
+
+/* ---- demo ticker on home ---- */
+setInterval(()=>{
+  if($('#s-home').hidden)return;
+  const e=pick([1,2,3]),v=makeNat(e,e+1,e+2);
+  $('#demoFrom').textContent=fmt(v);
+  $('#demoTo').textContent=fmt(roundV(v,e));
+},2600);
+
+/* ---- init ---- */
+applyTheme();
+$('#sound').textContent=save.sound?'🔊':'🔇';
+$('#sound').setAttribute('aria-label',save.sound?'Вимкнути звук':'Увімкнути звук');
+refreshHome();
+show('s-home','Округляндія',null);
+})();
+</script>
+</body>
+</html>
