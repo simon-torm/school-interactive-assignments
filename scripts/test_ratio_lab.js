@@ -1,30 +1,78 @@
 'use strict';
-
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../activities/math/06-ratio-lab/lesson.js'),'utf8');
-const context = vm.createContext({
-  document:{getElementById(){return {addEventListener(){}};}},
-  localStorage:{getItem(){return null;}}
-});
-const lesson=source.replace(/\nrender\(\);\s*$/, '') + '\n({tasks,stages,parse,unknown,compare,simplify})';
-const {tasks,stages,parse,unknown,compare,simplify}=vm.runInContext(lesson,context);
+const source=fs.readFileSync(path.join(__dirname,'../activities/math/06-ratio-lab/lesson.js'),'utf8');
+const context=vm.createContext({document:{getElementById(){return {addEventListener(){}};}},localStorage:{getItem(){return null;}}});
+const lesson=source.replace(/\nsave\(\);\s*render\(\);\s*$/, '')+'\n({generateTasks,freshSeed,restore,parse,unknown,compare,simplify,stages})';
+const {generateTasks,freshSeed,restore,parse,unknown,compare,simplify,stages}=vm.runInContext(lesson,context);
 const plain=x=>JSON.parse(JSON.stringify(x));
+const nums=s=>[...s.matchAll(/\d+/g)].map(m=>Number(m[0]));
+const gcd=(a,b)=>b?gcd(b,a%b):a;
 assert.deepEqual(plain(stages.map(s=>s.tasks.length)),[2,2,2,2,4]);
-assert.deepEqual(plain(tasks.map(x=>x.expected)),[1,[2,3],0,1,[10],[4],1,[15],[3,5],0,[7.5],[9]]);
-assert.equal(new Set(tasks.map(t=>t.id)).size,12);
-assert.equal(tasks.every(t=>t.hint&&t.reason),true);
-assert.equal(parse(' 7,5 '),7.5);
-assert.equal(parse('7.50'),7.5);
+assert.deepEqual(plain(generateTasks(0).map(t=>t.expected)),[1,[2,3],0,1,[10],[4],1,[15],[3,5],0,[7.5],[9]]);
+const compareCheck=t=>{
+  const [a,b,c,d]=nums(t.visual);
+  assert.ok([a,b,c,d].every(n=>n>0&&n<=60));
+  assert.equal(t.choices[t.expected],a*d===b*c?'Так':'Ні');
+  assert.match(t.reason,new RegExp('= '+a*d+'; .* = '+b*c));
+};
+const simplifyCheck=t=>{
+  const [a,b]=nums(t.question),[u,v]=t.expected;
+  assert.ok(a<=60&&b<=60&&u>0&&v>0);
+  assert.equal(gcd(u,v),1);assert.equal(a*v,b*u);
+};
+const xCheck=(t,placement,decimal=false)=>{
+  const all=[...t.visual.matchAll(/aria-hidden="true">(\d+|x)</g)].map(m=>m[1]);
+  assert.equal(all.length,4);assert.equal(all.indexOf('x'),placement);
+  const filled=all.map(x=>x==='x'?t.expected[0]:Number(x));
+  assert.ok(filled.every(n=>n>0&&n<=72));
+  assert.equal(filled[0]*filled[3],filled[1]*filled[2]);
+  assert.equal(t.nonzero,placement===1||placement===3);
+  assert.equal(filled[placement]%1,decimal?0.5:0);
+};
+const fingerprints=new Set();
+for(const seed of [...Array.from({length:2048},(_,i)=>i+1),0x7fffffff,0xfffffffe,0xffffffff]){
+  const a=generateTasks(seed);
+  assert.equal(a.length,12);
+  assert.equal(new Set(a.map(t=>t.id)).size,12);
+  assert.ok(a.every(t=>t.hint&&t.reason));
+  assert.equal(JSON.stringify(a),JSON.stringify(generateTasks(seed)));
+  const [syrup,water]=nums(a[0].question);
+  assert.deepEqual(nums(a[0].choices[a[0].expected]),[syrup,water]);
+  assert.equal(new Set(a[0].choices).size,3);
+  simplifyCheck(a[1]);compareCheck(a[2]);compareCheck(a[3]);
+  assert.notEqual(a[2].expected,a[3].expected);
+  xCheck(a[4],0);xCheck(a[5],1);
+  const [cups,spoons,newCups]=nums(a[6].question);
+  assert.deepEqual(nums(a[7].question),[cups,spoons,newCups]);
+  assert.equal(a[6].choices[a[6].expected],`${cups} : ${spoons} = ${newCups} : x`);
+  assert.equal(new Set(a[6].choices).size,3);
+  assert.equal(a[7].expected[0]*cups,spoons*newCups);
+  simplifyCheck(a[8]);compareCheck(a[9]);xCheck(a[10],2,true);
+  const [boxes,mins,more]=nums(a[11].question);
+  assert.equal(a[11].expected[0]*boxes,mins*more);
+  fingerprints.add(a.map(t=>t.question+(t.visual??'')).join('|'));
+  const next=freshSeed(seed,()=>((seed-1)>>>0)/0xffffffff);
+  assert.notEqual(next,seed);
+  assert.notEqual(generateTasks(next)[0].question,a[0].question);
+}
+assert.ok(fingerprints.size>2000);
+const st={seed:31,step:2,cursors:[0,1,0,1,2],done:['0-0','0-0','invalid']};
+const found=restore({getItem:k=>k.endsWith('-v2')?JSON.stringify(st):null});
+assert.equal(found.seed,31);assert.equal(found.step,2);assert.deepEqual(plain(found.done),['0-0']);
+assert.equal(generateTasks(found.seed)[0].question,generateTasks(st.seed)[0].question);
+const legacy=restore({getItem:k=>k.endsWith('-v1')?JSON.stringify(st):null});
+assert.equal(legacy.seed,0);assert.deepEqual(plain(legacy.done),['0-0']);
+assert.ok(restore({getItem(){throw Error('blocked');}}).seed>0);
+assert.equal(parse(' 7,5 '),7.5);assert.equal(parse('7.50'),7.5);
 for(const raw of ['', '7,5,0', '7, 5', 'Infinity', '0x10', '4e0','7 грн'])assert.equal(parse(raw),null);
 assert.equal(parse('0'),0);
 assert.deepEqual(plain(unknown(6,8,3,'x').expected),[4]);
 assert.equal(unknown(6,8,3,'x').nonzero,true);
-assert.equal(unknown('x',8,6,4).nonzero,false);
 assert.equal(compare(2,3,4,6).expected,0);
 assert.equal(compare(2,3,4,7).expected,1);
 assert.match(simplify(12,18,6).retry([4,6]),/до найпростіших/);
 assert.doesNotMatch(simplify(12,18,6).retry([3,2]),/рівне початковому/);
-console.log('PASS: ratio lab answer key, practice sequence, decimal input, unknown positions and retry logic');
+console.log('PASS: 2051 seeds, independently checked answers, distinct choices, repeat/reload, preserved legacy progress, input and edge cases');

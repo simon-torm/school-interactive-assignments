@@ -87,17 +87,105 @@ const stages = [
     ]
   }
 ];
-const tasks = stages.flatMap((stage,i)=>stage.tasks.map((task,j)=>({...task,id:`${i}-${j}`})));
-const key = 'school-ratio-lab-v1';
-let state = {step:0, cursors:stages.map(()=>0), done:[]};
-const pos = Number.isInteger;
-try {
-  const saved = JSON.parse(localStorage.getItem(key));
-  if(saved&&pos(saved.step)&&saved.step>=0&&saved.step<=stages.length&&Array.isArray(saved.cursors)&&Array.isArray(saved.done)){
-    state = {step:saved.step,cursors:stages.map((s,i)=>pos(saved.cursors[i])&&saved.cursors[i]>=0&&saved.cursors[i]<s.tasks.length?saved.cursors[i]:0),
-      done:[...new Set(saved.done)].filter(id=>tasks.some(t=>t.id===id))};
+// Each attempt has one seed. The same seed reconstructs every question and its feedback.
+const key = 'school-ratio-lab-v2';
+const legacyKey = 'school-ratio-lab-v1';
+const isSeed = n => Number.isInteger(n)&&n>=0&&n<=0xffffffff;
+function generator(seed){
+  let word=seed>>>0;
+  return (low,high)=>{
+    word=(word+0x6d2b79f5)>>>0;
+    let x=Math.imul(word^(word>>>15),word|1);
+    x^=x+Math.imul(x^(x>>>7),x|61);
+    return low+Math.floor(((x^(x>>>14))>>>0)/4294967296*(high-low+1));
+  };
+}
+const coprimePairs=[[1,2],[1,3],[2,3],[2,5],[3,4],[3,5],[3,7],[4,5],[4,7],[5,6],[5,8]];
+function generateTasks(seed){
+  if(seed===0)return flatten(stages.map(s=>s.tasks));
+  const int=generator(seed);
+  const pair=()=>coprimePairs[int(0,coprimePairs.length-1)];
+  const shuffle=choices=>{
+    const result=[...choices];
+    for(let i=result.length-1;i>0;i--){const j=int(0,i);[result[i],result[j]]=[result[j],result[i]];}
+    return result;
+  };
+  const select=(question,correct,distractors,hint,reason)=>{
+    const choices=shuffle([correct,...distractors]);
+    return {question,choices,expected:choices.indexOf(correct),hint,reason};
+  };
+  const reduce=()=>{
+    const [a,b]=pair(), k=int(2,7);
+    return simplify(a*k,b*k,k);
+  };
+  const check=equal=>{
+    const [a,b]=pair(), m=int(1,3), n=m+int(1,3);
+    return compare(a*m,b*m,a*n,b*n+(equal?0:int(1,3)));
+  };
+  const obs=int(2,6), water=obs+int(1,5);
+  const order=select(
+    `Мірки сиропу: ${obs}. Мірки води: ${water}. Яке відношення сиропу до води?`,
+    ratio(obs,water),[ratio(water,obs),ratio(obs,obs+water)],
+    'Перше число відповідає тому, що названо першим: сиропу.',
+    `Спочатку кількість сиропу (${obs}), потім води (${water}). Число ${obs+water} було б кількістю усієї суміші.`
+  );
+  const [a,b]=pair(), m=int(2,4), n=m+int(1,3);
+  const [c,d]=pair(), u=int(1,3), v=u+int(1,3);
+  const [cups,spoons]=pair(), small=int(2,4), large=small+int(1,3);
+  const p=cups*small, s=spoons*small, q=cups*large;
+  const story=`Рецепт на ${p} порцій: ${s} ложок сиропу.`;
+  const model=`${p} : ${s} = ${q} : x`;
+  const setup=select(
+    `${story} Яка пропорція дасть x ложок на ${q} таких порцій?`,model,
+    [`${p} : ${s} = x : ${q}`,`${s} : ${p} = ${q} : x`],
+    'Порції в обох відношеннях мають стояти на однаковому місці.',
+    `У ${model} обидва відношення читаються «порції до ложок сиропу».`
+  );
+  const odd1=2*int(1,3)+1, odd2=2*int(1,4)+1;
+  const speed=int(2,5), mins=int(2,5), target=mins+int(1,5);
+  const comparisons=shuffle([check(true),check(false)]);
+  return flatten([
+    [order,reduce()],comparisons,
+    [unknown('x',b*n,a*m,b*m),unknown(c*v,'x',c*u,d*u)],
+    [setup,word(`${story} Скільки ложок потрібно на ${q} таких порцій?`,'Ложок сиропу',spoons*large,
+      `Прирівняй ${p} · x і ${s} · ${q}.`,`${p} · x = ${s*q}. Ділимо на ${p} й отримуємо ${spoons*large} ложок.`)],
+    [reduce(),check(int(0,1)===1),unknown(odd1,8,'x',4*odd2),
+      word(`Робот пакує ${speed*mins} коробок за ${mins} хв. Скільки хвилин йому потрібно на ${speed*target} коробок за тієї самої швидкості?`,
+        'Хвилин',target,`Запиши відношення «коробки до хвилин» двічі: ${speed*mins} : ${mins} = ${speed*target} : x.`,
+        `${speed*mins} · x = ${mins} · ${speed*target} = ${mins*speed*target}. Ділимо на ${speed*mins} й отримуємо ${target} хв.`)]
+  ]);
+}
+function flatten(groups){
+  return groups.flatMap((group,i)=>group.map((task,j)=>({...task,id:`${i}-${j}`})));
+}
+function freshSeed(previous, random=Math.random){
+  const initial=Math.floor(random()*0xffffffff)+1;
+  let seed=initial;
+  // Even identical RNG output or a collision in the first prompt gives a visibly new attempt.
+  const first=previous===undefined?null:generateTasks(previous)[0].question;
+  for(let i=0;i<64;i++){
+    if(seed!==previous&&generateTasks(seed)[0].question!==first)return seed;
+    seed=seed===0xffffffff?1:seed+1;
   }
-} catch { /* Lesson works even when browser storage is unavailable. */ }
+  // Non-random fallback selects a verified different first prompt.
+  return generateTasks(1)[0].question===first?2:1;
+}
+function emptyState(seed){return {seed,step:0,cursors:stages.map(()=>0),done:[]};}
+function restore(storage){
+  for(const name of [key,legacyKey]){
+    let saved;
+    try{saved=JSON.parse(storage.getItem(name));}catch{continue;}
+    const seed=name===legacyKey?0:saved?.seed;
+    if(!saved||!isSeed(seed)||!Number.isInteger(saved.step)||saved.step<0||saved.step>stages.length||
+       !Array.isArray(saved.cursors)||!Array.isArray(saved.done))continue;
+    const known=new Set(generateTasks(seed).map(t=>t.id));
+    return {seed,step:saved.step,cursors:stages.map((s,i)=>Number.isInteger(saved.cursors[i])&&saved.cursors[i]>=0&&saved.cursors[i]<s.tasks.length?saved.cursors[i]:0),
+      done:[...new Set(saved.done)].filter(id=>known.has(id))};
+  }
+  return emptyState(freshSeed());
+}
+let state=(()=>{try{return restore(localStorage);}catch{return emptyState(freshSeed());}})();
+let tasks=generateTasks(state.seed);
 function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{ /* optional local storage */ }}
 function parse(raw) {
   const s = raw.trim().replace(',','.');
@@ -190,8 +278,9 @@ function renderSummary(){
   });
 }
 $('reset').addEventListener('click',()=>{
-  if(window.confirm('Очистити прогрес і почати спочатку?')){
-    state={step:0,cursors:stages.map(()=>0),done:[]};go(0);
+  if(!state.done.length||window.confirm('Почати новий варіант і скинути прогрес поточного?')){
+    state=emptyState(freshSeed(state.seed));tasks=generateTasks(state.seed);go(0);
   }
 });
+save();
 render();
