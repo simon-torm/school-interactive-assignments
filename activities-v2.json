@@ -9,6 +9,7 @@
     { "id": "geometry", "label": "Геометрія", "group": "topic" },
     { "id": "natural-numbers", "label": "Натуральні числа", "group": "topic" },
     { "id": "percentages", "label": "Відсотки", "group": "topic" },
+    { "id": "ratios-proportions", "label": "Відношення та пропорції", "group": "topic" },
     { "id": "word-problems", "label": "Текстові задачі", "group": "topic" },
     { "id": "game", "label": "Гра", "group": "format" },
     { "id": "lesson", "label": "Урок", "group": "format" }
@@ -67,6 +68,15 @@
       "path": "activities/math/06-percentage-inspector/",
       "summary": "Адаптивна практика з відсотками: знижки, пошук цілого, порівняння пропозицій і перетворення дробів та десяткових чисел.",
       "tags": ["percentages", "game"]
+    },
+    {
+      "id": "ratio-lab",
+      "title": "Лабораторія пропорцій",
+      "subject": "math",
+      "grades": [6],
+      "path": "activities/math/06-ratio-lab/",
+      "summary": "Короткі приклади й самостійні завдання: рівні відношення, основна властивість пропорції, невідомий член і текстові задачі.",
+      "tags": ["equations", "ratios-proportions", "word-problems", "lesson"]
     },
     {
       "id": "grade4-lighthouse",
